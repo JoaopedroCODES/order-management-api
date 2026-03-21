@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI # type: ignore
 
 from app.api.auth_routes import auth_router
 from app.api.order_routes import order_router

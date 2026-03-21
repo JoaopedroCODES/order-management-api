@@ -1,6 +1,6 @@
 from sqlalchemy import Boolean, Column, Float, ForeignKey, Integer, String, create_engine
 from sqlalchemy.orm import declarative_base
-from sqlalchemy_utils.types.choice import ChoiceType
+
 
 # Criação da conexão com o banco de dados SQLite.
 db = create_engine("sqlite:///banco.db")
@@ -8,43 +8,58 @@ db = create_engine("sqlite:///banco.db")
 # Base declarativa do SQLAlchemy.
 Base = declarative_base()
 
-
+#Usuario
 class Usuario(Base):
     __tablename__ = "usuarios"
 
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    nome = Column(String, nullable=False)
-    email = Column(String, nullable=False, unique=True)
-    senha = Column(String, nullable=False)
-    ativo = Column(Boolean, default=True)
-    admin = Column(Boolean, default=False)
+    id = Column("id",Integer, primary_key=True, autoincrement=True)
+    nome = Column("nome",String, nullable=False)
+    email = Column("email",String, nullable=False, unique=True)
+    senha = Column("senha",String, nullable=False)
+    ativo = Column("ativo",Boolean, default=True)
+    admin = Column("admin",Boolean, default=False)
 
-    def __init__(self, nome: str, email: str, senha: str, ativo: bool = True, admin: bool = False):
+    def __init__(self, nome, email, senha, ativo: bool =True , admin: bool = False):
         self.nome = nome
         self.email = email
         self.senha = senha
         self.ativo = ativo
         self.admin = admin
 
-
+#pedidos
 class Pedido(Base):
     __tablename__ = "pedidos"
 
-    STATUS_PEDIDOS = (
-        ("PENDENTE", "PENDENTE"),
-        ("CANCELADO", "CANCELADO"),
-        ("FINALIZADO", "FINALIZADO"),
-    )
+   # STATUS_PEDIDOS = (
+   #     ("PENDENTE", "PENDENTE"),
+   #     ("CANCELADO", "CANCELADO"),
+   #     ("FINALIZADO", "FINALIZADO"),
+   # )
 
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    status = Column(ChoiceType(STATUS_PEDIDOS), default="PENDENTE", nullable=False)
-    usuario_id = Column(Integer, ForeignKey("usuarios.id"), nullable=False)
-    valor = Column(Float, default=0)
-
-    def __init__(self, usuario_id: int, status: str = "PENDENTE", valor: float = 0):
+    id = Column("id",Integer, primary_key=True, autoincrement=True)
+    status = Column("status", String, default="PENDENTE", nullable=False)
+    usuario_id = Column("usuario",Integer, ForeignKey("usuarios.id"), nullable=False)
+    valor = Column("valor",Float, default=0)
+    #itens =
+    
+    def __init__(self, usuario_id, status: str = "PENDENTE", valor = 0):
         self.status = status
         self.usuario_id = usuario_id
         self.valor = valor
 
-
-Base.metadata.create_all(db)
+#ItensPedido
+class ItemPedido(Base): 
+    __tablename__ = "itens_pedidos"
+    
+    id = Column("id",Integer, primary_key=True, autoincrement=True)
+    quantidade = Column("quantidade",Integer, nullable=False)
+    sabor = Column("sabor",String, nullable=False)
+    preco_unitario = Column("preco_unitario",Float, nullable=False)
+    pedido = Column("pedido", ForeignKey("pedidos.id"))
+    
+    def __init__(self, quantidade, sabor, preco_unitario, pedido):
+        
+        self.quantidade = quantidade
+        self.sabor = sabor
+        self.preco_unitario = preco_unitario
+        self.pedido = pedido
