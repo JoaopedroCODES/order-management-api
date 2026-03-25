@@ -1,6 +1,8 @@
-from fastapi import APIRouter # type: ignore 
-from app.models.models import Usuario, db
-from sqlalchemy.orm import sessionmaker
+from fastapi import APIRouter, Depends, HTTPException  
+from app.models.models import Usuario
+from app.dependencies.auth import pegar_sessao
+from app.security import bcrypt_context
+from app.schemas.schemas import usuario_schema
 
 auth_router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -13,15 +15,14 @@ async def home() -> dict[str, str]:
     return {"message": "Você acessou a rota de autenticação.", "autenticado": False}
 
 @auth_router.post("/criar_conta")
-async def criar_conta(email: str, senha: str, nome: str):
-    Session = sessionmaker(bind=db)
-    session = Session()
-    usuario =  session.query(Usuario).filter(Usuario.email==email).first()
+async def criar_conta(usuario_schema: usuario_schema, session= Depends(pegar_sessao) ):
+    usuario =  session.query(Usuario).filter(Usuario.email==usuario_schema.email).first()
     if usuario:
         "Já existe um usuário com esse E-mail"
-        return{"mensagem": "Já existe um usuário com esse E-mail"}
+        raise HTTPException(status_code=400, detail="E-mail do usuário já cadastarado")
     else:
-        novo_usuario = Usuario(nome, email, senha)
+        senha_criptografada = bcrypt_context.hash(usuario_schema.senha)
+        novo_usuario = Usuario(usuario_schema.nome, usuario_schema.email, senha_criptografada, usuario_schema.ativo, usuario_schema.admin)
         session.add(novo_usuario)
         session.commit()
-        return {"mensagem": "Usuário cadastrado"}
+        return {"mensagem": f"Novo usuário cadastrado: {usuario_schema.email}"}
