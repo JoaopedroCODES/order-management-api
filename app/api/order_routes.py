@@ -1,4 +1,8 @@
-from fastapi import APIRouter # type: ignore
+from fastapi import APIRouter, Depends # type: ignore
+from sqlalchemy.orm import Session 
+from app.dependencies.auth import pegar_sessao
+from app.schemas.schemas import PedidoSchema
+from app.models.models import Pedido
 
 order_router = APIRouter(prefix="/orders", tags=["orders"])
 
@@ -10,3 +14,10 @@ async def orders() -> dict[str, str]:
     """
 
     return {"message": "Você acessou a rota de pedidos."}
+
+@order_router.post("/pedidos")
+async def criar_pedido(pedido_schema: PedidoSchema, session: Session = Depends(pegar_sessao)):
+    novo_pedido = Pedido(usuario_id=pedido_schema.usuario_id)
+    session.add(novo_pedido)
+    session.commit()
+    return {"mensagem": f"Pedido criado com sucesso. ID do pedido: {novo_pedido.id}"}

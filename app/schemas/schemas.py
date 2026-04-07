@@ -11,3 +11,9 @@ class usuario_schema(BaseModel):
     
     class Config:
         from_atributes = True
+        
+class PedidoSchema(BaseModel):
+    usuario_id: int
+    
+    class Config:
+        from_atributes = True
