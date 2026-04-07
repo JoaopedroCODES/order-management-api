@@ -2,7 +2,7 @@ from pydantic import BaseModel
 from typing import Optional
 
 
-class usuario_schema(BaseModel):
+class Usuario_Schema(BaseModel):
     nome: str
     email: str
     senha: str
@@ -14,6 +14,13 @@ class usuario_schema(BaseModel):
         
 class PedidoSchema(BaseModel):
     usuario_id: int
+    
+    class Config:
+        from_atributes = True
+        
+class LoginSchema(BaseModel):
+    email: str
+    senha: str
     
     class Config:
         from_atributes = True
