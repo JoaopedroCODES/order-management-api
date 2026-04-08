@@ -1,17 +1,18 @@
 from fastapi import APIRouter, Depends, HTTPException  
 from app.models.models import Usuario
-from app.dependencies.auth import pegar_sessao
+from app.dependencies.dependencies import pegar_sessao, verificar_token
 from app.config import ALGORITHM, ACCSESS_TOKEN_TIME, SECRET_KEY
 from app.security import bcrypt_context
 from app.schemas.schemas import Usuario_Schema, LoginSchema
 from sqlalchemy.orm import Session
 from jose import jwt, JWTError
 from datetime import datetime, timedelta, timezone
+from fastapi.security import OAuth2PasswordRequestForm
 
 auth_router = APIRouter(prefix="/auth", tags=["auth"])
 
-def criar_token(id_usuario):
-    data_expiracao = datetime.now(timezone.utc) + timedelta(minutes=ACCSESS_TOKEN_TIME)
+def criar_token(id_usuario, duracao_token=timedelta(minutes=(ACCSESS_TOKEN_TIME))):
+    data_expiracao = datetime.now(timezone.utc) + duracao_token
     payload = {
         "sub": str(id_usuario),
         "exp": int(data_expiracao.timestamp())
@@ -55,7 +56,32 @@ async def login(login_schema: LoginSchema , session: Session= Depends(pegar_sess
         raise HTTPException(status_code=400, detail="Usuário não encontrado ou credenciais inválidas")
     else:
         access_token = criar_token(usuario.id)
+        refresh_token = criar_token(usuario.id, duracao_token=timedelta(days=7))
+        return {
+            "access_token": access_token,
+            "refresh_token": refresh_token,
+            "token_type": "Bearer"
+            }
+
+@auth_router.post("/login-form")
+async def login_form(dados_formulario: OAuth2PasswordRequestForm = Depends(), session: Session= Depends(pegar_sessao)):
+    usuario = autenticar_usuario(dados_formulario.username, dados_formulario.password, session)
+    if not usuario:
+        raise HTTPException(status_code=400, detail="Usuário não encontrado ou credenciais inválidas")
+    else:
+        access_token = criar_token(usuario.id)
         return {
             "access_token": access_token,
             "token_type": "Bearer"
             }
+
+@auth_router.get("/refresh")
+async def use_refresh_token(usuario: Usuario = Depends(verificar_token)):
+    # Verificar o token
+    access_token = criar_token(usuario.id)
+    return {
+            "access_token": access_token,
+            "token_type": "Bearer"
+            }
+
+    

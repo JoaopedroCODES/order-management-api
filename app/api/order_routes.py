@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends # type: ignore
 from sqlalchemy.orm import Session 
-from app.dependencies.auth import pegar_sessao
+from app.dependencies.dependencies import pegar_sessao
 from app.schemas.schemas import PedidoSchema
 from app.models.models import Pedido
 
