@@ -1,10 +1,10 @@
-from fastapi import APIRouter, Depends # type: ignore
+from fastapi import APIRouter, Depends, HTTPException # type: ignore
 from sqlalchemy.orm import Session 
-from app.dependencies.dependencies import pegar_sessao
+from app.dependencies.dependencies import pegar_sessao, verificar_token
 from app.schemas.schemas import PedidoSchema
-from app.models.models import Pedido
+from app.models.models import Pedido, Usuario
 
-order_router = APIRouter(prefix="/orders", tags=["orders"])
+order_router = APIRouter(prefix="/orders", tags=["orders"], dependencies=[Depends(verificar_token)])
 
 
 @order_router.get("/")
@@ -21,3 +21,18 @@ async def criar_pedido(pedido_schema: PedidoSchema, session: Session = Depends(p
     session.add(novo_pedido)
     session.commit()
     return {"mensagem": f"Pedido criado com sucesso. ID do pedido: {novo_pedido.id}"}
+
+@order_router.post("/pedido/cancelar/{id_pedido}")
+async def cancelar_pedido(id_pedido: int, session: Session = Depends(pegar_sessao), usuario: Usuario = Depends(verificar_token)):
+    pedido = session.query(Pedido).filter(Pedido.id==id_pedido).first()
+    if not pedido:
+        raise HTTPException(status_code=400, detail="Pedido não encontrado!")
+    if not usuario.admin and usuario.id != pedido.usuario_id:
+        raise HTTPException(status_code=401, detail="Você não tem autorização para realizar esta ação!")
+    pedido.status = "CANCELADO" 
+    session.commit()
+    return {
+        "mensagem": f"Número do Pedido: {pedido.id} cancelado com sucesso!",
+        "pedido": pedido 
+    }
+   
